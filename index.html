@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>QuickWater — WaterCan Delivery (HTML/CSS/JS)</title>
+<style>
+  :root{
+    --primary:#0ea5a4; /* teal */
+    --accent:#0b74ff; /* blue */
+    --muted:#6b7280;
+    --card:#ffffff;
+    --bg:#f3f4f6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+    background:var(--bg);color:#111;
+  }
+  header{
+    background:linear-gradient(90deg,var(--accent),#06b6d4);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;
+    justify-content:space-between;position:sticky;top:0;z-index:10;
+  }
+  header .brand{display:flex;gap:12px;align-items:center}
+  header h1{margin:0;font-size:18px}
+  header .controls{display:flex;gap:8px;align-items:center}
+  .container{max-width:1100px;margin:18px auto;padding:0 16px;}
+  nav.buttons{display:flex;gap:8px;margin-bottom:14px}
+  button.btn{border:0;padding:8px 12px;border-radius:8px;background:var(--primary);color:#fff;cursor:pointer}
+  button.ghost{background:white;color:#111;border:1px solid #e5e7eb}
+  .layout{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:980px){.layout{grid-template-columns:1fr 320px}}
+  .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 8px 20px rgba(2,6,23,0.06)}
+  .searchbar{display:flex;gap:8px;align-items:center}
+  .searchbar input[type="search"]{flex:1;padding:10px;border-radius:8px;border:1px solid #e5e7eb}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{padding:6px 10px;border-radius:999px;background:#eef2ff;color:#1e293b;border:1px solid #e6e9ff;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .product{padding:12px;border-radius:10px;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .product .img{height:120px;width:100%;background:#f8fafc;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#94a3b8}
+  .product h3{margin:0;font-size:16px;text-align:center}
+  .product .meta{font-size:13px;color:var(--muted)}
+  .product .actions{display:flex;gap:8px}
+  .price{font-weight:700}
+  /* cart drawer */
+  .cart-drawer{position:fixed;right:18px;bottom:18px;width:360px;max-height:85vh;background:var(--card);border-radius:12px;padding:12px;box-shadow:0 20px 60px rgba(2,6,23,0.15);overflow:auto;z-index:60}
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #eee}
+  .qty{display:inline-flex;align-items:center;gap:6px}
+  .small-btn{padding:6px 8px;border-radius:8px;border:1px solid #e5e7eb;background:#fff;cursor:pointer}
+  /* modal */
+  .modal{position:fixed;left:0;top:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.45);z-index:80}
+  .modal .dialog{width:420px;background:#fff;border-radius:10px;padding:16px}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#eef2ff;color:#0b61b3;font-weight:600;font-size:13px}
+  /* pages/sections */
+  .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .orders-list{display:flex;flex-direction:column;gap:10px}
+  .order{padding:10px;border-radius:8px;border:1px solid #eef2f2;background:#fff}
+  .status-pill{padding:6px 8px;border-radius:999px;font-weight:700;font-size:13px}
+  .status-placed{background:#fff7ed;color:#92400e}
+  .status-prep{background:#eef2ff;color:#164e63}
+  .status-out{background:#fffbeb;color:#92400e}
+  .status-del{background:#ecfeff;color:#065f46}
+  .controls-row{display:flex;gap:8px;flex-wrap:wrap}
+  form label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+  form input, form textarea, form select{width:100%;padding:8px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px}
+  .admin-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:980px){.admin-grid{grid-template-columns:1fr 320px}}
+  footer{padding:18px;text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
+  /* small helper */
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div style="width:44px;height:44px;border-radius:10px;background:#fff3;display:flex;align-items:center;justify-content:center;font-weight:800">W</div>
+    <div>
+      <h1>QuickWater — WaterCan Delivery</h1>
+      <div style="font-size:13px;opacity:.9">Instant 20L deliveries · Demo (HTML/CSS/JS)</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn" id="nav-store">Store</button>
+      <button class="ghost" id="nav-orders">Orders</button>
+      <button class="ghost" id="nav-admin">Vendor/Admin</button>
+      <button class="ghost" id="nav-agent">Delivery Agent</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="font-size:13px" id="user-display">Not signed in</div>
+      <button class="btn" id="signin-btn">Sign in (OTP)</button>
+      <button class="btn" id="cart-toggle">Cart (<span id="cart-count">0</span>)</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- top search & filters -->
+  <section class="card">
+    <div class="searchbar">
+      <input type="search" id="search-input" placeholder="Search water cans or products (eg. Alkaline, Cool, RO)" />
+      <select id="sort-select" style="padding:8px;border-radius:8px;border:1px solid #e5e7eb">
+        <option value="popular">Sort: Popular</option>
+        <option value="price-asc">Price low → high</option>
+        <option value="price-desc">Price high → low</option>
+      </select>
+      <div style="display:flex;gap:8px;margin-left:8px">
+        <button class="chip" data-cat="All">All</button>
+        <button class="chip" data-cat="Cool">Cool</button>
+        <button class="chip" data-cat="Alkaline">Alkaline</button>
+        <button class="chip" data-cat="RO">RO</button>
+        <button class="chip" data-cat="Mini">Mini</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <!-- left: main content (store / orders / admin / agent) -->
+    <div id="main-area">
+      <!-- store -->
+      <section id="page-store">
+        <div class="card">
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0">Store</h2>
+              <div class="muted" id="store-sub">Fast water can delivery — 20L</div>
+            </div>
+            <div class="controls-row">
+              <div class="muted" id="stock-info">Products: —</div>
+            </div>
+          </div>
+
+          <div class="grid" id="product-grid">
+            <!-- products injected here -->
+          </div>
+        </div>
+      </section>
+
+      <!-- checkout -->
+      <section id="page-checkout" style="display:none;margin-top:12px">
+        <div class="card">
+          <div class="section-title">
+            <h2 style="margin:0">Checkout</h2>
+            <div class="muted">Complete your order</div>
+          </div>
+          <form id="checkout-form">
+            <label>Delivery Address</label>
+            <textarea id="addr" rows="3" placeholder="House / Street / Landmark"></textarea>
+
+            <label>Payment Method</label>
+            <select id="payment-method">
+              <option>UPI</option>
+              <option>COD</option>
+              <option>Wallet</option>
+            </select>
+
+            <div style="margin-top:10px">
+              <strong>Total: ₹<span id="checkout-total">0</span></strong>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button type="button" class="btn" id="place-order-btn">Place Order</button>
+              <button type="button" class="ghost" id="checkout-cancel">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- orders -->
+      <section id="page-orders" style="display:none;margin-top:12px">
+        <div class="card">
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0">Orders</h2>
+              <div class="muted">Your placed orders & tracking</div>
+            </div>
+            <div id="orders-stats" class="muted">Orders: 0 · Revenue: ₹0</div>
+          </div>
+
+          <div class="orders-list" id="orders-list"></div>
+        </div>
+      </section>
+
+      <!-- admin -->
+      <section id="page-admin" style="display:none;margin-top:12px">
+        <div class="card admin-grid">
+          <div>
+            <h2 style="margin:0 0 8px 0">Product Management</h2>
+            <div id="admin-products" style="display:grid;gap:8px"></div>
+          </div>
+
+          <div>
+            <h3 style="margin-top:0">Add Product</h3>
+            <form id="add-product-form">
+              <label>Product name</label>
+              <input id="p-name" placeholder="e.g. 20L Alkaline Water" />
+              <label>Category</label>
+              <input id="p-cat" placeholder="Alkaline / Cool / RO" />
+              <label>Price (₹)</label>
+              <input id="p-price" type="number" value="50" />
+              <label>Stock</label>
+              <input id="p-stock" type="number" value="20" />
+              <label>Image text (optional)</label>
+              <input id="p-img" placeholder="Shown on placeholder box" />
+              <div style="margin-top:8px">
+                <button class="btn" type="button" id="add-product-btn">Add</button>
+              </div>
+            </form>
+
+            <div style="margin-top:16px">
+              <h3 style="margin:0 0 8px 0">Analytics</h3>
+              <div id="admin-analytics" class="muted">Orders: 0 · Revenue: ₹0</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- agent -->
+      <section id="page-agent" style="display:none;margin-top:12px">
+        <div class="card">
+          <div class="section-title">
+            <h2 style="margin:0">Delivery Agent</h2>
+            <div class="muted">Accept / Complete orders</div>
+          </div>
+
+          <div id="agent-orders" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- right: cart & quick info -->
+    <aside>
+      <div class="card" style="position:sticky;top:90px">
+        <h3 style="margin-top:0">Cart</h3>
+        <div id="cart-mini">Cart is empty</div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn" id="open-cart-full">Open Cart</button>
+          <button class="ghost" id="clear-cart">Clear</button>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Quick Actions</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <button class="ghost" id="go-checkout">Go to Checkout</button>
+          <button class="ghost" id="simulate-status">Simulate Order Status Update</button>
+          <div class="muted" style="font-size:13px">Tip: Sign in to checkout. Admin can add products.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="muted">Demo app • Client-side only • Save as index.html and open in browser</footer>
+</main>
+
+<!-- cart drawer (floating) -->
+<div id="cart-drawer" class="cart-drawer" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong>Cart</strong><button class="small-btn" id="close-cart">Close</button>
+  </div>
+  <div id="cart-items" style="margin-top:8px"></div>
+  <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+    <div><strong>Total:</strong> ₹<span id="cart-total">0</span></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="checkout-btn">Checkout</button>
+      <button class="small-btn" id="cart-clear">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- OTP modal -->
+<div id="modal" class="modal"><div class="dialog card" id="modal-content"></div></div>
+
+<script>
+/*
+  QuickWater — Single-file JS app
+  - client-only
+  - localStorage keys: qc_products, qc_cart, qc_orders, qc_user
+*/
+
+// ----- seed data & helpers -----
+const STATUS = ['Placed','Preparing','Out for Delivery','Delivered'];
+const LS = {
+  products: 'qc_products',
+  cart: 'qc_cart',
+  orders: 'qc_orders',
+  user: 'qc_user'
+};
+
+const seedProducts = [
+  { id:'p1', name:'20L Cool Water', price:50, category:'Cool', stock:60, imgText:'Cool 20L' },
+  { id:'p2', name:'20L Alkaline Water', price:150, category:'Alkaline', stock:30, imgText:'Alkaline 20L' },
+  { id:'p3', name:'20L RO Water', price:30, category:'RO', stock:120, imgText:'RO 20L' },
+  { id:'p4', name:'6L Mini Bottle', price:25, category:'Mini', stock:40, imgText:'6L' },
+  { id:'p5', name:'Monthly Cooler Rent', price:499, category:'Services', stock:10, imgText:'Cooler' }
+];
+
+function uid(prefix='id'){return prefix + Math.random().toString(36).slice(2,9)}
+
+// localStorage helpers
+function load(key, fallback){ try{ const s=localStorage.getItem(key); return s?JSON.parse(s):fallback; }catch(e){return fallback;} }
+function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+// initialize store if empty
+if(!localStorage.getItem(LS.products)) save(LS.products, seedProducts);
+if(!localStorage.getItem(LS.cart)) save(LS.cart, []);
+if(!localStorage.getItem(LS.orders)) save(LS.orders, []);
+// user nil initially
+
+// state
+let products = load(LS.products);
+let cart = load(LS.cart);
+let orders = load(LS.orders);
+let user = load(LS.user) || null;
+
+// UI refs
+const productGrid = document.getElementById('product-grid');
+const cartCountEl = document.getElementById('cart-count');
+const cartMini = document.getElementById('cart-mini');
+const cartDrawer = document.getElementById('cart-drawer');
+const cartItemsEl = document.getElementById('cart-items');
+const cartTotalEl = document.getElementById('cart-total');
+const searchInput = document.getElementById('search-input');
+const sortSelect = document.getElementById('sort-select');
+const chips = document.querySelectorAll('.chip');
+const stockInfo = document.getElementById('stock-info');
+const userDisplay = document.getElementById('user-display');
+const signinBtn = document.getElementById('signin-btn');
+
+const pageStore = document.getElementById('page-store');
+const pageCheckout = document.getElementById('page-checkout');
+const pageOrders = document.getElementById('page-orders');
+const pageAdmin = document.getElementById('page-admin');
+const pageAgent = document.getElementById('page-agent');
+
+const navStore = document.getElementById('nav-store');
+const navOrders = document.getElementById('nav-orders');
+const navAdmin = document.getElementById('nav-admin');
+const navAgent = document.getElementById('nav-agent');
+
+const checkoutForm = document.getElementById('checkout-form');
+const checkoutTotal = document.getElementById('checkout-total');
+const addrInput = document.getElementById('addr');
+const paymentSelect = document.getElementById('payment-method');
+const placeOrderBtn = document.getElementById('place-order-btn');
+
+const ordersList = document.getElementById('orders-list');
+const adminProducts = document.getElementById('admin-products');
+const addProductBtn = document.getElementById('add-product-btn');
+
+// small controls
+document.getElementById('cart-toggle').addEventListener('click', ()=>toggleCart());
+document.getElementById('open-cart-full').addEventListener('click', ()=>openCart());
+document.getElementById('close-cart').addEventListener('click', ()=>closeCart());
+document.getElementById('cart-clear').addEventListener('click', ()=>{cart=[];save(LS.cart,cart);renderCart();});
+document.getElementById('clear-cart').addEventListener('click', ()=>{cart=[];save(LS.cart,cart);renderCart();});
+document.getElementById('go-checkout').addEventListener('click', ()=>{showPage('checkout');});
+document.getElementById('simulate-status').addEventListener('click', ()=>simulateStatusUpdate());
+
+navStore.onclick = ()=>showPage('store');
+navOrders.onclick = ()=>showPage('orders');
+navAdmin.onclick = ()=>showPage('admin');
+navAgent.onclick = ()=>showPage('agent');
+
+document.getElementById('signin-btn').addEventListener('click', ()=>openSignIn());
+document.getElementById('search-input').addEventListener('input', ()=>renderProducts());
+document.getElementById('sort-select').addEventListener('change', ()=>renderProducts());
+chips.forEach(c=>c.addEventListener('click', (e)=>{ chips.forEach(x=>x.style.background=''); chips.forEach(x=>x.style.border='1px solid #e6e9ff'); e.target.style.background='#0ea5a4'; e.target.style.color='#fff'; renderProducts(); }));
+
+document.getElementById('add-product-btn').addEventListener('click', addProductFromForm);
+document.getElementById('checkout-btn').addEventListener('click', ()=>showPage('checkout'));
+document.getElementById('place-order-btn').addEventListener('click', placeOrder);
+document.getElementById('checkout-cancel').addEventListener('click', ()=>showPage('store'));
+
+// render initial
+renderAll();
+
+/* ------------------------------
+   Core Render Functions
+-------------------------------*/
+function renderAll(){
+  products = load(LS.products);
+  cart = load(LS.cart);
+  orders = load(LS.orders);
+  user = load(LS.user) || null;
+  renderProducts();
+  renderCart();
+  renderMiniCart();
+  renderOrders();
+  renderAdmin();
+  renderAgent();
+  renderUser();
+}
+
+function renderUser(){
+  if(user){ userDisplay.innerText = `${user.name || 'You'} · ${user.phone}`; signinBtn.innerText = 'Sign out'; signinBtn.onclick = signout; }
+  else{ userDisplay.innerText = 'Not signed in'; signinBtn.innerText = 'Sign in (OTP)'; signinBtn.onclick = openSignIn; }
+}
+
+function renderProducts(){
+  const query = (searchInput.value || '').toLowerCase().trim();
+  const catChip = Array.from(chips).find(c=>c.style.background && c.style.background!=='')?.dataset?.cat || 'All';
+  const sortBy = sortSelect.value;
+
+  let list = products.slice();
+  if(catChip && catChip !== 'All') list = list.filter(p => p.category === catChip);
+  if(query) list = list.filter(p => p.name.toLowerCase().includes(query) || (p.category||'').toLowerCase().includes(query));
+  if(sortBy === 'price-asc') list.sort((a,b)=>a.price-b.price);
+  if(sortBy === 'price-desc') list.sort((a,b)=>b.price-a.price);
+  // popular: keep as is
+
+  productGrid.innerHTML = '';
+  list.forEach(p=>{
+    const el = document.createElement('div'); el.className='product card';
+    el.innerHTML = `
+      <div class="img">${p.imgText?p.imgText:'Image'}</div>
+      <h3>${p.name}</h3>
+      <div class="meta">${p.category} · Stock: ${p.stock}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px">
+        <div class="price">₹${p.price}</div>
+        <div class="actions">
+          <button class="small-btn" data-id="${p.id}" data-action="add">Add</button>
+          <button class="small-btn" data-id="${p.id}" data-action="buy">Buy</button>
+        </div>
+      </div>
+    `;
+    productGrid.appendChild(el);
+  });
+
+  // attach add/buy listeners
+  productGrid.querySelectorAll('button[data-action]').forEach(btn=>{
+    btn.addEventListener('click',(e)=>{
+      const id = e.target.dataset.id;
+      if(e.target.dataset.action === 'add') addToCart(id);
+      else { addToCart(id); showPage('checkout'); }
+    });
+  });
+
+  stockInfo.innerText = `Products: ${products.length}`;
+}
+
+function renderCart(){
+  cart = load(LS.cart);
+  cartCountEl.innerText = cart.reduce((s,i)=>s+i.qty,0);
+  cartItemsEl.innerHTML = '';
+  let total = 0;
+  if(cart.length === 0){
+    cartItemsEl.innerHTML = '<div class="muted">Cart empty</div>';
+  } else {
+    cart.forEach(ci=>{
+      const p = products.find(x=>x.id===ci.id);
+      if(!p) return;
+      const line = p.price * ci.qty; total += line;
+      const div = document.createElement('div'); div.className='cart-item';
+      div.innerHTML = `
+        <div>
+          <div style="font-weight:700">${p.name}</div>
+          <div style="font-size:13px;color:var(--muted)">₹${p.price} × ${ci.qty} = ₹${line}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <div class="qty">
+            <button class="small-btn" data-id="${ci.id}" data-op="dec">-</button>
+            <div style="padding:0 8px">${ci.qty}</div>
+            <button class="small-btn" data-id="${ci.id}" data-op="inc">+</button>
+          </div>
+          <button class="small-btn" data-id="${ci.id}" data-op="rm">Remove</button>
+        </div>
+      `;
+      cartItemsEl.appendChild(div);
+    });
+  }
+  cartTotalEl.innerText = total;
+  document.getElementById('cart-total').innerText = total;
+  checkoutTotal.innerText = total;
+  // attach buttons
+  cartItemsEl.querySelectorAll('button[data-op]').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const id = e.target.dataset.id; const op = e.target.dataset.op;
+      if(op === 'inc') updateQty(id, 1);
+      if(op === 'dec') updateQty(id, -1);
+      if(op === 'rm') removeFromCart(id);
+    });
+  });
+  renderMiniCart();
+}
+
+function renderMiniCart(){
+  cart = load(LS.cart);
+  if(cart.length === 0) cartMini.innerHTML = 'Cart is empty';
+  else {
+    cartMini.innerHTML = '<ul style="padding-left:16px;margin:0">';
+    cart.forEach(ci=>{
+      const p = products.find(x=>x.id===ci.id);
+      cartMini.innerHTML += `<li style="margin:6px 0">${p.name} × ${ci.qty} — ₹${p.price * ci.qty}</li>`;
+    });
+    cartMini.innerHTML += '</ul>';
+  }
+}
+
+function renderOrders(){
+  orders = load(LS.orders);
+  ordersList.innerHTML = '';
+  orders.forEach(o=>{
+    const div = document.createElement('div'); div.className='order';
+    const statusCls = o.status === 'Placed' ? 'status-placed' : o.status === 'Preparing' ? 'status-prep' : o.status === 'Out for Delivery' ? 'status-out' : 'status-del';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">Order ${o.id}</div>
+          <div class="muted" style="font-size:13px">${new Date(o.createdAt).toLocaleString()}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:700">₹${o.total}</div>
+          <div class="status-pill ${statusCls}" style="margin-top:6px">${o.status}</div>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <details>
+          <summary class="muted">Items (${o.items.length})</summary>
+          <ul style="padding-left:18px;margin-top:8px">
+            ${o.items.map(it=>`<li>${it.name} × ${it.qty} — ₹${it.line}</li>`).join('')}
+          </ul>
+        </details>
+        <div style="margin-top:8px">Payment: ${o.payment} · Address: ${o.address}</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          ${o.assignedTo ? `<div class="muted">Assigned: ${o.assignedTo}</div>` : `<button class="small-btn" data-order="${o.id}" data-act="assign">Assign me</button>`}
+          ${o.status !== 'Delivered' ? `<button class="small-btn" data-order="${o.id}" data-act="track">Simulate status</button>` : ''}
+        </div>
+      </div>
+    `;
+    ordersList.appendChild(div);
+  });
+  // attach assign buttons
+  ordersList.querySelectorAll('button[data-act]').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const act = e.target.dataset.act; const oid = e.target.dataset.order;
+      if(act === 'assign'){ assignToAgent(oid, 'Agent-1'); }
+      if(act === 'track'){ advanceOrderStatus(oid); }
+    });
+  });
+
+  // stats
+  const revenue = orders.reduce((s,o)=>s+(o.total||0),0);
+  document.getElementById('orders-stats').innerText = `Orders: ${orders.length} · Revenue: ₹${revenue}`;
+  document.getElementById('admin-analytics').innerText = `Orders: ${orders.length} · Revenue: ₹${revenue}`;
+}
+
+function renderAdmin(){
+  adminProducts.innerHTML = '';
+  products.forEach(p=>{
+    const div = document.createElement('div'); div.className='card';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">${p.name}</div>
+          <div class="muted">${p.category} · ₹${p.price} · Stock: ${p.stock}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="small-btn" data-id="${p.id}" data-act="edit">Edit</button>
+          <button class="small-btn" data-id="${p.id}" data-act="del">Delete</button>
+        </div>
+      </div>
+    `;
+    adminProducts.appendChild(div);
+  });
+  adminProducts.querySelectorAll('button[data-act]').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const id = e.target.dataset.id; const act = e.target.dataset.act;
+      if(act === 'edit') editProduct(id);
+      if(act === 'del') { if(confirm('Delete product?')) { deleteProduct(id); } }
+    });
+  });
+}
+
+function renderAgent(){
+  const panel = document.getElementById('agent-orders');
+  panel.innerHTML = '';
+  orders.filter(o => o.status !== 'Delivered').forEach(o=>{
+    const div = document.createElement('div'); div.className='card';
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">${o.id} · ₹${o.total}</div>
+          <div class="muted">${o.address}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${o.assignedTo ? `<div class="muted">Assigned: ${o.assignedTo}</div>` : `<button class="small-btn" data-id="${o.id}" data-act="accept">Accept</button>`}
+          <button class="small-btn" data-id="${o.id}" data-act="complete">Mark Delivered</button>
+        </div>
+      </div>
+    `;
+    panel.appendChild(div);
+  });
+  panel.querySelectorAll('button[data-act]').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const oid = e.target.dataset.id, act = e.target.dataset.act;
+      if(act === 'accept') assignToAgent(oid, 'Agent-1');
+      if(act === 'complete') completeOrder(oid);
+    });
+  });
+}
+
+/* ------------------------------
+   Cart functions
+-------------------------------*/
+function addToCart(productId){
+  products = load(LS.products);
+  const prod = products.find(p=>p.id===productId);
+  if(!prod || prod.stock <= 0){ alert('Out of stock'); return; }
+  cart = load(LS.cart);
+  const found = cart.find(c=>c.id===productId);
+  if(found) found.qty++;
+  else cart.push({ id: productId, qty: 1 });
+  save(LS.cart, cart);
+  renderCart();
+}
+
+function updateQty(productId, delta){
+  cart = load(LS.cart);
+  const idx = cart.findIndex(c=>c.id === productId);
+  if(idx === -1) return;
+  cart[idx].qty += delta;
+  if(cart[idx].qty <= 0) cart.splice(idx,1);
+  save(LS.cart, cart);
+  renderCart();
+}
+
+function removeFromCart(productId){
+  cart = load(LS.cart);
+  cart = cart.filter(c=>c.id !== productId);
+  save(LS.cart, cart);
+  renderCart();
+}
+
+function openCart(){ cartDrawer.style.display = 'block'; }
+function closeCart(){ cartDrawer.style.display = 'none'; }
+function toggleCart(){ cartDrawer.style.display = cartDrawer.style.display === 'block' ? 'none' : 'block'; }
+
+/* ------------------------------
+   Checkout & Orders
+-------------------------------*/
+function cartDetails(){
+  cart = load(LS.cart);
+  return cart.map(ci=>{
+    const p = products.find(x=>x.id===ci.id) || { name:'Unknown', price:0 };
+    return { ...p, qty:ci.qty, line: p.price * ci.qty };
+  });
+}
+function cartTotal(){ return cartDetails().reduce((s,it)=>s+it.line,0); }
+
+function showPage(page){
+  // hide all
+  pageStore.style.display = 'none';
+  pageCheckout.style.display = 'none';
+  pageOrders.style.display = 'none';
+  pageAdmin.style.display = 'none';
+  pageAgent.style.display = 'none';
+  if(page === 'store') pageStore.style.display = 'block';
+  if(page === 'checkout') { pageCheckout.style.display = 'block'; addrInput.value = ''; paymentSelect.value='UPI'; checkoutTotal.innerText = cartTotal(); }
+  if(page === 'orders') pageOrders.style.display = 'block';
+  if(page === 'admin') pageAdmin.style.display = 'block';
+  if(page === 'agent') pageAgent.style.display = 'block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function placeOrder(){
+  if(!user){ alert('Please sign in (OTP) before placing order'); return; }
+  const address = addrInput.value.trim();
+  if(!address){ alert('Enter delivery address'); return; }
+  const items = cartDetails();
+  if(items.length === 0){ alert('Cart is empty'); return; }
+  const total = cartTotal();
+  const order = {
+    id: uid('O'),
+    items,
+    total,
+    address,
+    payment: paymentSelect.value,
+    status: 'Placed',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    assignedTo: null
+  };
+  orders = load(LS.orders);
+  orders.unshift(order);
+  save(LS.orders, orders);
+  // decrement stock
+  products = load(LS.products);
+  cart.forEach(ci=>{
+    const p = products.find(x=>x.id===ci.id);
+    if(p) p.stock = Math.max(0, p.stock - ci.qty);
+  });
+  save(LS.products, products);
+  // clear cart
+  cart = []; save(LS.cart, cart);
+  renderAll();
+  showPage('orders');
+  alert('Order placed! Order id: ' + order.id);
+}
+
+/* ------------------------------
+   Admin functions
+-------------------------------*/
+function addProductFromForm(){
+  const name = document.getElementById('p-name').value.trim();
+  const cat = document.getElementById('p-cat').value.trim() || 'Misc';
+  const price = Number(document.getElementById('p-price').value) || 0;
+  const stock = Number(document.getElementById('p-stock').value) || 0;
+  const imgText = document.getElementById('p-img').value.trim();
+  if(!name || !price){ alert('Name and price required'); return; }
+  const p = { id: uid('p'), name, category: cat, price, stock, imgText };
+  products = load(LS.products); products.unshift(p); save(LS.products, products);
+  document.getElementById('add-product-form').reset();
+  renderAll();
+}
+function deleteProduct(id){
+  products = load(LS.products);
+  products = products.filter(p=>p.id !== id);
+  save(LS.products, products); renderAll();
+}
+function editProduct(id){
+  products = load(LS.products);
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  const newName = prompt('Edit name', p.name);
+  if(!newName) return;
+  p.name = newName;
+  save(LS.products, products); renderAll();
+}
+
+/* ------------------------------
+   Agent functions
+-------------------------------*/
+function assignToAgent(orderId, agentName){
+  orders = load(LS.orders);
+  const o = orders.find(x=>x.id===orderId);
+  if(!o) return;
+  o.assignedTo = agentName; o.status = 'Out for Delivery'; o.updatedAt = Date.now();
+  save(LS.orders, orders); renderAll();
+}
+function completeOrder(orderId){
+  orders = load(LS.orders);
+  const o = orders.find(x=>x.id===orderId);
+  if(!o) return;
+  o.status = 'Delivered'; o.updatedAt = Date.now();
+  save(LS.orders, orders); renderAll();
+}
+
+/* ------------------------------
+   Order status simulate
+-------------------------------*/
+function advanceOrderStatus(orderId){
+  orders = load(LS.orders);
+  const idx = orders.findIndex(o=>o.id===orderId); if(idx === -1) return;
+  const current = orders[idx].status;
+  const pos = STATUS.indexOf(current);
+  if(pos < STATUS.length - 1){ orders[idx].status = STATUS[pos+1]; orders[idx].updatedAt = Date.now(); save(LS.orders, orders); renderAll(); }
+}
+
+function simulateStatusUpdate(){
+  // advance a random non-delivered order's status
+  orders = load(LS.orders);
+  const candidates = orders.filter(o=>o.status !== 'Delivered');
+  if(candidates.length === 0) return alert('No active orders to simulate');
+  const o = candidates[Math.floor(Math.random()*candidates.length)];
+  advanceOrderStatus(o.id);
+  alert('Simulated status update for ' + o.id);
+}
+
+// periodic background progression (small chance to update any order)
+setInterval(()=>{
+  orders = load(LS.orders);
+  let changed=false;
+  orders = orders.map(o=>{
+    if(o.status === 'Delivered') return o;
+    if(Math.random() < 0.06){ // small chance to progress
+      const pos = STATUS.indexOf(o.status);
+      if(pos < STATUS.length - 1){ o.status = STATUS[pos+1]; o.updatedAt = Date.now(); changed=true; }
+    }
+    return o;
+  });
+  if(changed){ save(LS.orders, orders); renderAll(); }
+}, 5000);
+
+/* ------------------------------
+   Sign-in (OTP mock)
+-------------------------------*/
+function openSignIn(){
+  openModal(`
+    <h3>Sign in with phone (OTP)</h3>
+    <div style="margin-top:8px">
+      <label>Phone</label>
+      <input id="modal-phone" placeholder="Enter phone number" />
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" id="modal-send">Send OTP</button>
+        <button class="ghost" id="modal-close">Close</button>
+      </div>
+      <div style="margin-top:10px;font-size:13px;color:var(--muted)">This demo uses a mock OTP: 1234 (auto accepted).</div>
+    </div>
+  `);
+  document.getElementById('modal-send').addEventListener('click', ()=>{
+    const phone = document.getElementById('modal-phone').value.trim();
+    if(!phone) return alert('Enter phone');
+    // simulate sending...
+    document.getElementById('modal-send').innerText = 'Sending...';
+    setTimeout(()=> {
+      // auto accept OTP
+      user = { phone, name: 'Customer' };
+      save(LS.user, user);
+      closeModal();
+      renderAll();
+      alert('Signed in as ' + phone);
+    },800);
+  });
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+}
+
+function signout(){ if(confirm('Sign out?')){ localStorage.removeItem(LS.user); user = null; renderAll(); }}
+
+/* ------------------------------
+   Modal helpers
+-------------------------------*/
+function openModal(html){
+  const modal = document.getElementById('modal');
+  document.getElementById('modal-content').innerHTML = html;
+  modal.style.display = 'flex';
+}
+function closeModal(){ document.getElementById('modal').style.display = 'none'; document.getElementById('modal-content').innerHTML = ''; }
+
+/* ------------------------------
+   Utilities
+-------------------------------*/
+function simulateStatusUpdateLoop(){ /* optionally available */ }
+
+/* ---- finish initial render ---- */
+renderAll();
+showPage('store');
+
+</script>
+</body>
+</html>
